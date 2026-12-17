@@ -8,9 +8,14 @@
 - 케이블: 데이터 지원 USB-C to C, 리전고2에 직결.
 - 리전고2: Windows 11 x64, 관리자 계정.
 
-## 1. 파일 복사
+## 1. 내려받기
 
-`RP6ScreenPad.zip`을 쓰기 가능한 폴더(예: `C:\RP6ScreenPad`)에 푼다. 이후 명령은 그 폴더에서 실행한다. 스크립트는 실행 정책 때문에 아래 형식으로 실행한다.
+GitHub 저장소의 Releases에서 내려받는다. 저장소가 비공개이면 소유 계정으로 로그인한 브라우저에서만 보인다.
+
+- `RP6ScreenPad-windows.zip`: 리전고2용.
+- `RP6Probe.apk`: RP6용. RP6 브라우저에서 받아 설치하거나(출처를 알 수 없는 앱 설치 허용 필요), zip 안의 같은 파일을 `adb install`로 넣는다.
+
+zip을 쓰기 가능한 폴더(예: `C:\RP6ScreenPad`)에 푼다. 파일 속성의 "차단 해제"를 먼저 체크하면 실행 경고가 줄어든다. 이후 명령은 그 폴더에서 실행한다. 스크립트는 실행 정책 때문에 아래 형식으로 실행한다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Setup.ps1
@@ -20,9 +25,11 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 | 대상 | 설치 방법 | 비고 |
 |---|---|---|
-| ViGEmBus 1.22.0 (가상 Xbox 패드) | `prereq\ViGEmBus_1.22.0_x64_x86_arm64.exe` 실행 | 프로젝트는 지원 종료·보관 상태. 설치 파일은 Nefarius Software Solutions 서명(유효). 출처: <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
-| SudoVDA (가상 모니터) | `prereq\Apollo-0.4.6.exe` 실행 | **설치 파일에 코드 서명이 없어** Windows SmartScreen 경고가 뜬다. 내려받은 파일의 SHA-256은 GitHub 릴리스가 공개한 값과 일치했다(`42B2AEFA…F5021A`). 출처: <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6>. 단독 배포판을 찾지 못했다. 드라이버만 사용하며 Apollo 스트리밍은 쓰지 않는다. 드라이버 게시자는 `sudovda@su.mk` 자체 서명이라 설치 과정에서 그 인증서를 신뢰하게 된다. Apollo를 지워도 드라이버가 남는지는 미검증. |
-| FFmpeg 8.1.2 (전체 빌드) | 설치 불필요. `RP6Pad.exe` 옆의 `ffmpeg.exe`를 쓴다 | 개발 PC에서 검증한 것과 같은 파일(gyan.dev 빌드, GPL). 없으면 PATH의 ffmpeg를 찾는다. |
+| ViGEmBus 1.22.0 (가상 Xbox 패드) | 출처에서 `ViGEmBus_1.22.0_x64_x86_arm64.exe`를 받아 실행(SHA-256 `89220A78…014C6A`) | 프로젝트는 지원 종료·보관 상태. 설치 파일은 Nefarius Software Solutions 서명(유효). 출처: <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
+| SudoVDA (가상 모니터) | 출처에서 `Apollo-0.4.6.exe`를 받아 실행 | **설치 파일에 코드 서명이 없어** Windows SmartScreen 경고가 뜬다. 내려받은 파일의 SHA-256은 GitHub 릴리스가 공개한 값과 일치했다(`42B2AEFA…F5021A`). 출처: <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6>. 단독 배포판을 찾지 못했다. 드라이버만 사용하며 Apollo 스트리밍은 쓰지 않는다. 드라이버 게시자는 `sudovda@su.mk` 자체 서명이라 설치 과정에서 그 인증서를 신뢰하게 된다. Apollo를 지워도 드라이버가 남는지는 미검증. |
+| FFmpeg 8.1.2 (전체 빌드) | `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -FFmpeg` | 출처(<https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>)에서 약 270MB를 받아 SHA-256을 확인한 뒤 `ffmpeg.exe`만 `RP6Pad.exe` 옆에 둔다. 개발 PC에서 검증한 것과 같은 빌드(GPL-3.0). 없으면 PATH의 ffmpeg를 찾는다. |
+
+이 세 가지는 라이선스상 릴리스에 넣지 않는다. 라이선스는 `THIRD-PARTY-NOTICES.md`.
 
 Secure Boot나 드라이버 서명 검사는 끄지 않는다.
 

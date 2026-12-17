@@ -1,6 +1,7 @@
-param([switch]$Bind)
+param([switch]$Bind,[switch]$FFmpeg)
 # RP6 ScreenPad setup check for a Windows 11 PC. Without switches it only reports.
 # -Bind attaches WinUSB to the RP6 accessory interface (asks for administrator rights).
+# -FFmpeg downloads the verified FFmpeg build (gyan.dev, GPLv3) and puts ffmpeg.exe next to RP6Pad.exe.
 $ErrorActionPreference='Stop'
 $here=$PSScriptRoot
 $bin=if (Test-Path (Join-Path $here 'RP6Pad.exe')) { $here } else { Join-Path $here '..\dist' }
@@ -15,6 +16,24 @@ function Accessory {
         (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName DEVPKEY_Device_Parent).Data -eq $parent[0].InstanceId })
     [pscustomobject]@{ Serial=$parent[0].InstanceId.Split('\')[2]; ParentInf=(Inf $parent[0].InstanceId)
         Child=$(if ($child.Count -eq 1) { $child[0] }) }
+}
+
+$ffmpegUrl='https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-full_build.zip'
+$ffmpegHash='B8CDEFAB5F50590A076C27C2B56B0294A0E6154FADED28BA1BA05EBC4F801F57'
+$vigemUrl='https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0'
+$apolloUrl='https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6'
+
+if ($FFmpeg) {
+    $zip=Join-Path $env:TEMP 'ffmpeg-8.1.2-full_build.zip'
+    "Downloading $ffmpegUrl (about 270 MB)"
+    $ProgressPreference='SilentlyContinue'
+    Invoke-WebRequest -UseBasicParsing $ffmpegUrl -OutFile $zip
+    if ((Get-FileHash $zip).Hash -ne $ffmpegHash) { Remove-Item $zip; throw 'Downloaded FFmpeg does not match the pinned SHA-256' }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z=[IO.Compression.ZipFile]::OpenRead($zip)
+    try { [IO.Compression.ZipFileExtensions]::ExtractToFile($z.GetEntry('ffmpeg-8.1.2-full_build/bin/ffmpeg.exe'),(Join-Path $bin 'ffmpeg.exe'),$true) }
+    finally { $z.Dispose(); Remove-Item $zip }
+    "ffmpeg.exe placed in $bin"
 }
 
 if ($Bind) {
@@ -50,15 +69,15 @@ Row 'Windows x64' ([Environment]::Is64BitOperatingSystem) ([Environment]::OSVers
 Row 'RP6Pad.exe + ViGEm client DLL' ((Test-Path $exe) -and (Test-Path (Join-Path $bin 'Nefarius.ViGEm.Client.dll'))) $bin
 
 $vigem=Get-CimInstance Win32_SystemDriver -Filter "Name='ViGEmBus'"
-Row 'ViGEmBus driver (virtual Xbox pad)' ($vigem -and $vigem.State -eq 'Running') $(if ($vigem) { $vigem.State } else { 'install ViGEmBus 1.22.0' })
+Row 'ViGEmBus driver (virtual Xbox pad)' ($vigem -and $vigem.State -eq 'Running') $(if ($vigem) { $vigem.State } else { "install ViGEmBus 1.22.0: $vigemUrl" })
 
 $vda=@(Get-PnpDevice -PresentOnly -Class Display -ErrorAction SilentlyContinue | Where-Object FriendlyName -match 'SudoMaker Virtual Display')
-Row 'SudoVDA driver (virtual monitor)' ($vda.Count -eq 1 -and $vda[0].Status -eq 'OK') $(if ($vda) { $vda[0].Status } else { 'installed by Apollo setup' })
+Row 'SudoVDA driver (virtual monitor)' ($vda.Count -eq 1 -and $vda[0].Status -eq 'OK') $(if ($vda) { $vda[0].Status } else { "install Apollo 0.4.6 (includes SudoVDA): $apolloUrl" })
 
-$ffmpeg=Join-Path $bin 'ffmpeg.exe'
-if (!(Test-Path $ffmpeg)) { $found=Get-Command ffmpeg -ErrorAction SilentlyContinue; $ffmpeg=if ($found) { $found.Source } }
-$capture=$ffmpeg -and ((& $ffmpeg -hide_banner -filters 2>$null) -match 'gfxcapture')
-Row 'FFmpeg with gfxcapture' ([bool]$capture) $(if ($ffmpeg) { $ffmpeg } else { 'put ffmpeg.exe (8.1 or newer, full build) next to RP6Pad.exe' })
+$ffmpegExe=Join-Path $bin 'ffmpeg.exe'
+if (!(Test-Path $ffmpegExe)) { $found=Get-Command ffmpeg -ErrorAction SilentlyContinue; $ffmpegExe=if ($found) { $found.Source } }
+$capture=$ffmpegExe -and ((& $ffmpegExe -hide_banner -filters 2>$null) -match 'gfxcapture')
+Row 'FFmpeg with gfxcapture' ([bool]$capture) $(if ($ffmpegExe) { $ffmpegExe } else { 'run Setup.ps1 -FFmpeg' })
 if ($capture -and (Test-Path $exe)) {
     $enc=(& $exe --encoder | Select-Object -Last 1)
     Row 'Hardware H.264 encoder' ($LASTEXITCODE -eq 0) $enc
