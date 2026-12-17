@@ -18,13 +18,13 @@ Retroid Pocket 6를 USB-C 케이블 하나로 Windows 휴대용 PC(리전고2 �
 | `RP6Probe.apk` | RP6에 설치 |
 | `RP6ScreenPad-windows.zip` | Windows PC에 풀기 |
 
-별도로 설치해야 하는 것(라이선스상 포함하지 않음):
+아래 세 가지는 릴리스에 포함하지 않는다. zip을 푼 폴더에서 `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Install`을 실행하면 빠진 것만 게시자에게서 받아 해시 확인 후 설치한다.
 
 | 소프트웨어 | 받는 곳 |
 |---|---|
 | ViGEmBus 1.22.0 | <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
 | Apollo 0.4.6 (SudoVDA 가상 모니터 드라이버 포함) | <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6> |
-| FFmpeg 8.1.2 full build | `Setup.ps1 -FFmpeg`가 <https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>에서 받아 해시 확인 후 배치 |
+| FFmpeg 8.1.2 full build | <https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2> |
 
 설치 순서는 [`docs/LegionGo2-Setup.md`](docs/LegionGo2-Setup.md). 요구 사항: RP6의 USB 디버깅 켬, 데이터 지원 USB-C 케이블, Windows 11 x64.
 

@@ -23,13 +23,21 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 ## 2. 드라이버·도구 설치 (PC당 1회)
 
-| 대상 | 설치 방법 | 비고 |
-|---|---|---|
-| ViGEmBus 1.22.0 (가상 Xbox 패드) | 출처에서 `ViGEmBus_1.22.0_x64_x86_arm64.exe`를 받아 실행(SHA-256 `89220A78…014C6A`) | 프로젝트는 지원 종료·보관 상태. 설치 파일은 Nefarius Software Solutions 서명(유효). 출처: <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
-| SudoVDA (가상 모니터) | 출처에서 `Apollo-0.4.6.exe`를 받아 실행 | **설치 파일에 코드 서명이 없어** Windows SmartScreen 경고가 뜬다. 내려받은 파일의 SHA-256은 GitHub 릴리스가 공개한 값과 일치했다(`42B2AEFA…F5021A`). 출처: <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6>. 단독 배포판을 찾지 못했다. 드라이버만 사용하며 Apollo 스트리밍은 쓰지 않는다. 드라이버 게시자는 `sudovda@su.mk` 자체 서명이라 설치 과정에서 그 인증서를 신뢰하게 된다. Apollo를 지워도 드라이버가 남는지는 미검증. |
-| FFmpeg 8.1.2 (전체 빌드) | `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -FFmpeg` | 출처(<https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>)에서 약 270MB를 받아 SHA-256을 확인한 뒤 `ffmpeg.exe`만 `RP6Pad.exe` 옆에 둔다. 개발 PC에서 검증한 것과 같은 빌드(GPL-3.0). 없으면 PATH의 ffmpeg를 찾는다. |
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Install
+```
 
-이 세 가지는 라이선스상 릴리스에 넣지 않는다. 라이선스는 `THIRD-PARTY-NOTICES.md`.
+빠진 것만 각 게시자의 GitHub 릴리스에서 받아 SHA-256을 확인한 뒤 설치한다. ViGEmBus와 Apollo는 각자의 설치 화면(라이선스 동의, 관리자 승인)이 그대로 뜨므로 따라가면 된다. 이미 있는 것은 건너뛴다. 개발 PC에서는 다운로드·해시 확인과 FFmpeg 배치, "이미 설치됨" 분기만 실행해 봤고 두 설치 파일을 실제로 실행하는 부분은 미검증.
+
+수동으로 하려면 아래 출처에서 같은 파일을 받는다.
+
+| 대상 | 파일 | 비고 |
+|---|---|---|
+| ViGEmBus 1.22.0 (가상 Xbox 패드) | `ViGEmBus_1.22.0_x64_x86_arm64.exe` (SHA-256 `89220A78…014C6A`) | 프로젝트는 지원 종료·보관 상태. 설치 파일은 Nefarius Software Solutions 서명(유효). 출처: <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
+| SudoVDA (가상 모니터) | `Apollo-0.4.6.exe` | **설치 파일에 코드 서명이 없어** Windows SmartScreen 경고가 뜬다. 내려받은 파일의 SHA-256은 GitHub 릴리스가 공개한 값과 일치했다(`42B2AEFA…F5021A`). 출처: <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6>. 단독 배포판을 찾지 못했다. 드라이버만 사용하며 Apollo 스트리밍은 쓰지 않는다. 드라이버 게시자는 `sudovda@su.mk` 자체 서명이라 설치 과정에서 그 인증서를 신뢰하게 된다. Apollo를 지워도 드라이버가 남는지는 미검증. |
+| FFmpeg 8.1.2 (전체 빌드) | `ffmpeg-8.1.2-full_build.zip`의 `bin\ffmpeg.exe` | 출처: <https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>. 약 270MB. `-Install`은 `ffmpeg.exe`만 `RP6Pad.exe` 옆에 둔다. 개발 PC에서 검증한 것과 같은 빌드(GPL-3.0). 없으면 PATH의 ffmpeg를 찾는다. |
+
+이 세 가지는 릴리스에 넣지 않고(재배포하지 않음) 설치하는 PC가 게시자에게서 직접 받는다. 라이선스는 `THIRD-PARTY-NOTICES.md`.
 
 Secure Boot나 드라이버 서명 검사는 끄지 않는다.
 

@@ -1,14 +1,14 @@
 # Third-party software
 
 This project's own code is MIT-licensed (see `LICENSE`). It depends on the software below.
-Only the ViGEm client library is included in the release zip; everything else is downloaded by the user from its original publisher.
+Only the ViGEm client library is included in the release zip. Everything else is downloaded on the user's PC from its original publisher, manually or by `Setup.ps1 -Install`, which verifies a pinned SHA-256 and runs the publisher's own installer.
 
 | Software | Version | License | Included in release | Source |
 |---|---|---|---|---|
 | Nefarius.ViGEm.Client (`Nefarius.ViGEm.Client.dll`) | 1.21.256 | MIT | Yes, unmodified | <https://github.com/nefarius/ViGEm.NET>, NuGet `Nefarius.ViGEm.Client` |
-| ViGEmBus driver | 1.22.0 | BSD-3-Clause | No, user installs | <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
-| Apollo (installs the SudoVDA virtual display driver) | 0.4.6 | GPL-3.0 (Apollo); SudoVDA license as stated by its publisher | No, user installs | <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6> |
-| FFmpeg, gyan.dev full build | 8.1.2 | GPL-3.0 (this build) | No, `Setup.ps1 -FFmpeg` downloads it from the publisher | <https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>, <https://ffmpeg.org/legal.html> |
+| ViGEmBus driver | 1.22.0 | BSD-3-Clause | No, downloaded from the publisher | <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> |
+| Apollo (installs the SudoVDA virtual display driver) | 0.4.6 | GPL-3.0 (Apollo); SudoVDA license as stated by its publisher | No, downloaded from the publisher | <https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6> |
+| FFmpeg, gyan.dev full build | 8.1.2 | GPL-3.0 (this build) | No, downloaded from the publisher | <https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2>, <https://ffmpeg.org/legal.html> |
 
 `RP6Pad.exe` talks to ViGEmBus and SudoVDA through their public driver interfaces and runs `ffmpeg.exe` as a separate process; it does not link FFmpeg.
 
