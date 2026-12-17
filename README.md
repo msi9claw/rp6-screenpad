@@ -40,6 +40,10 @@ Windows, JDK 17, Android SDK(platform 36, build-tools 36.0.0). .NET Framework 4.
 
 설계와 측정 기록: [`docs/RP6-Legion-Go-2-USB-PRD.md`](docs/RP6-Legion-Go-2-USB-PRD.md)
 
+## 만든 방법
+
+msi9claw가 방향을 정하고 실기 시험을 했으며, 코드와 문서는 AI 코딩 에이전트가 작성했다. 초기 작업은 GPT-6.3 Astra, 이후 작업은 Claude로 진행했다(둘 다 Gajae Code 에이전트 환경).
+
 ## 라이선스
 
 이 프로젝트 코드는 MIT([`LICENSE`](LICENSE)). 서드파티 구성 요소와 라이선스는 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
