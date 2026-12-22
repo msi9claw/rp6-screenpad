@@ -7,7 +7,13 @@ Retroid Pocket 6를 USB-C 케이블 하나로 Windows 휴대용 PC(리전고2 �
 - 미니맵 돋보기(`RP6Minimap.exe`): 주 모니터의 지정 영역을 RP6 화면에 확대 표시
 - 케이블을 뽑았다 꽂으면 자동 재연결
 
-개발 PC(Intel QSV)에서 검증했다. 리전고2(AMD AMF)에서는 아직 실행해 보지 않았다.
+리전고2(AMD AMF)에서 720p 확장 화면과 패드 통신을 확인했다. RP6 Touch에서 한 손가락 탭과 드래그를 지원한다. 멀티터치는 지원하지 않는다.
+
+## v0.2.0 사용법
+
+Windows 송신기와 RP6 Touch를 함께 업데이트한다. 기존 RP6 USB 진단 앱과 함께 설치할 수 있다. USB 연결 시 RP6 Touch를 선택한다. 기존 앱이 자동 실행되면 Android 설정에서 해당 앱의 기본 연결을 해제한다.
+
+최초 설정 후 Start-RP6.cmd로 시작하고 Stop-RP6.cmd로 종료한다. 자동 시작을 설정했다면 중복 실행하지 않는다. 화면이 하나만 보이면 가상 모니터가 연결된 동안 Win+P에서 확장을 선택한다. 자동 연결 시 실행 중인 adb 서버가 종료되므로 다른 디버깅 작업을 먼저 마친다.
 
 ## 내려받기
 
@@ -15,7 +21,7 @@ Retroid Pocket 6를 USB-C 케이블 하나로 Windows 휴대용 PC(리전고2 �
 
 | 파일 | 어디에 |
 |---|---|
-| `RP6Probe.apk` | RP6에 설치 |
+| `RP6Touch.apk` | RP6에 설치 |
 | `RP6ScreenPad-windows.zip` | Windows PC에 풀기 |
 
 아래 세 가지는 릴리스에 포함하지 않는다. zip을 푼 폴더에서 `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Install`을 실행하면 빠진 것만 게시자에게서 받아 해시 확인 후 설치한다.
@@ -33,7 +39,7 @@ Retroid Pocket 6를 USB-C 케이블 하나로 Windows 휴대용 PC(리전고2 �
 Windows, JDK 17, Android SDK(platform 36, build-tools 36.0.0). .NET Framework 4.x의 `csc.exe`를 쓰므로 Visual Studio나 Gradle은 필요 없다.
 
 ```powershell
-.\android\build.ps1    # dist\RP6Probe.apk
+.\android\build.ps1    # dist\RP6Touch.apk
 .\windows\build.ps1    # dist\RP6Pad.exe, RP6Minimap.exe (ViGEm client는 NuGet에서 받아 해시 확인)
 .\windows\Package.ps1  # dist\release\ 의 릴리스 파일
 ```

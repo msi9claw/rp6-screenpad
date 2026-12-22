@@ -1,10 +1,10 @@
 # 리전고2 설치 순서 (RP6 ScreenPad)
 
-개발 PC(Intel/NVIDIA, Windows 11)에서 검증한 구성을 리전고2로 옮기는 절차다. **리전고2 실기에서는 아직 한 번도 실행하지 않았다.** 아래 "미검증" 표시 항목은 현장에서 처음 확인하게 된다.
+리전고2 실기에서 AMD AMF 영상 전송과 패드 통신을 확인했다. RP6에서 자동 입력으로 탭과 드래그를 시험했다.
 
 ## 0. 전제
 
-- RP6: `RP6Probe.apk` 설치됨, **USB 디버깅 상시 켬**(2026-12-17 결정). USB 모드는 "파일 전송"과 "데이터 전송 안 함" 모두 가능.
+- RP6: `RP6Touch.apk` 설치됨, **USB 디버깅 상시 켬**(2026-12-17 결정). USB 모드는 "파일 전송"과 "데이터 전송 안 함" 모두 가능.
 - 케이블: 데이터 지원 USB-C to C, 리전고2에 직결.
 - 리전고2: Windows 11 x64, 관리자 계정.
 
@@ -13,7 +13,7 @@
 GitHub 저장소의 Releases에서 내려받는다. 저장소가 비공개이면 소유 계정으로 로그인한 브라우저에서만 보인다.
 
 - `RP6ScreenPad-windows.zip`: 리전고2용.
-- `RP6Probe.apk`: RP6용. RP6 브라우저에서 받아 설치하거나(출처를 알 수 없는 앱 설치 허용 필요), zip 안의 같은 파일을 `adb install`로 넣는다.
+- `RP6Touch.apk`: RP6용. RP6 브라우저에서 받아 설치하거나(출처를 알 수 없는 앱 설치 허용 필요), zip 안의 같은 파일을 `adb install`로 넣는다.
 
 zip을 쓰기 가능한 폴더(예: `C:\RP6ScreenPad`)에 푼다. 파일 속성의 "차단 해제"를 먼저 체크하면 실행 경고가 줄어든다. 이후 명령은 그 폴더에서 실행한다. 스크립트는 실행 정책 때문에 아래 형식으로 실행한다.
 
@@ -47,12 +47,12 @@ Secure Boot나 드라이버 서명 검사는 끄지 않는다.
 powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 ```
 
-각 항목이 `OK`인지 표로 보여 준다(읽기 전용). `Hardware H.264 encoder`는 QSV → AMF → NVENC 순으로 실제 인코딩을 시험해 첫 번째로 성공한 것을 쓴다. **리전고2는 AMF가 선택되어야 하며, AMF 경로는 미검증이다.** 여기서 `MISSING`이면 GPU 드라이버를 최신으로 올린 뒤 다시 점검한다.
+각 항목이 `OK`인지 표로 보여 준다(읽기 전용). `Hardware H.264 encoder`는 QSV → AMF → NVENC 순으로 실제 인코딩을 시험해 첫 번째로 성공한 것을 쓴다. 리전고2에서 AMF 동작을 확인했다. 여기서 `MISSING`이면 GPU 드라이버를 최신으로 올린 뒤 다시 점검한다.
 
 ## 4. RP6 USB 연결 (PC당 1회)
 
 1. `.\RP6Pad.exe --screen auto` 실행(창을 그대로 둔다).
-2. 잠금 해제한 RP6를 꽂는다. 송신기가 RP6를 액세서리 모드로 전환한다. RP6에 액세서리 허용 창이 뜨면 "항상"을 체크하고 허용한다.
+2. 잠금 해제한 RP6를 꽂는다. 송신기가 RP6를 액세서리 모드로 전환한다. 앱 선택 창에서 RP6 Touch를 선택한다. RP6에 액세서리 허용 창이 뜨면 "항상"을 체크하고 허용한다.
 3. 다른 터미널에서 `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Bind` 실행, 관리자 승인.
    - "Composite driver replaced"가 나오면 케이블을 뽑았다 꽂고 `-Bind`를 한 번 더 실행한다(다른 제조사 드라이버가 먼저 잡은 경우).
    - "Accessory interface bound to WinUSB"가 나오면 끝이다.

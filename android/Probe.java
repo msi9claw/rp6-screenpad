@@ -1,4 +1,4 @@
-package com.rp6lab.screenpadprobe;
+package com.rp6lab.screenpadtouch;
 
 import android.app.Activity;
 import android.app.PendingIntent;
@@ -50,7 +50,13 @@ import java.util.concurrent.TimeUnit;
 
 public final class Probe extends Activity {
     private static final String ACTION_USB_PERMISSION =
-            "com.rp6lab.screenpadprobe.USB_PERMISSION";
+            "com.rp6lab.screenpadtouch.USB_PERMISSION";
+    private int finger = -1, touchX, touchY;
+
+    @Override protected void onPause() {
+        synchronized (inputStateLock) { finger = -1; }
+        super.onPause();
+    }
     private static final int FRAME_LENGTH = 37;
     private static final int READ_BUFFER_SIZE = 16 * 1024;
     private static final int MAX_JPEG_LENGTH = 2 * 1024 * 1024;
@@ -192,6 +198,20 @@ public final class Probe extends Activity {
         imageView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         surfaceView = new SurfaceView(this);
+        surfaceView.setOnTouchListener((v, e) -> {
+            synchronized (inputStateLock) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) finger = e.getPointerId(0);
+                int i = e.findPointerIndex(finger);
+                if (i >= 0) {
+                    touchX = Math.max(0, Math.min(1279, (int)(1280 * e.getX(i) / v.getWidth())));
+                    touchY = Math.max(0, Math.min(719, (int)(720 * e.getY(i) / v.getHeight())));
+                }
+                if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP ||
+                        (action == MotionEvent.ACTION_POINTER_UP && i == e.getActionIndex())) finger = -1;
+            }
+            return true;
+        });
         surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
@@ -902,7 +922,7 @@ public final class Probe extends Activity {
     }
 
     private byte[] makePadFrame(byte[] tokenFrame, int tokenOffset) {
-        byte[] reply = new byte[FRAME_LENGTH];
+        byte[] reply = new byte[FRAME_LENGTH + 5];
         byte[] prefix = "PAD1:".getBytes(StandardCharsets.US_ASCII);
         System.arraycopy(prefix, 0, reply, 0, prefix.length);
         System.arraycopy(tokenFrame, tokenOffset, reply, 5, 20);
@@ -916,6 +936,9 @@ public final class Probe extends Activity {
             writeShortLittleEndian(reply, 31, axisToShort(-stickY));
             writeShortLittleEndian(reply, 33, axisToShort(stickZ));
             writeShortLittleEndian(reply, 35, axisToShort(-stickRz));
+            reply[37] = (byte)(finger >= 0 ? 1 : 0);
+            writeShortLittleEndian(reply, 38, (short)touchX);
+            writeShortLittleEndian(reply, 40, (short)touchY);
         }
         return reply;
     }

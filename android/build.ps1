@@ -3,7 +3,7 @@ Set-StrictMode -Version Latest
 
 $androidDir = $PSScriptRoot
 $repoRoot = Split-Path -Parent $androidDir
-$sdkRoot = Join-Path $env:LOCALAPPDATA "Android\Sdk"
+$sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
 $platformDir = Join-Path $sdkRoot "platforms\android-36"
 $buildToolsDir = Join-Path $sdkRoot "build-tools\36.0.0"
 $androidJar = Join-Path $platformDir "android.jar"
@@ -60,7 +60,7 @@ $manifest = Join-Path $androidDir "AndroidManifest.xml"
 $resourceDir = Join-Path $androidDir "res"
 $javaSource = Join-Path $androidDir "Probe.java"
 $outputDir = Join-Path $repoRoot "dist"
-$outputApk = Join-Path $outputDir "RP6Probe.apk"
+$outputApk = Join-Path $outputDir "RP6Touch.apk"
 $localKeyDir = Join-Path $env:LOCALAPPDATA "RP6Lab\ScreenPadProbe"
 $keyStore = Join-Path $localKeyDir "diagnostic.p12"
 $keyAlias = "rp6probe-local"

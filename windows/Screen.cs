@@ -29,7 +29,8 @@ partial class Probe {
         long sent=Stopwatch.GetTimestamp();
         Check(WinUsb_ReadPipe(usb,input,reply,(uint)reply.Length,out n,IntPtr.Zero),"Video ACK bytes="+image.Length);
         writeTicks+=sent-start; ackTicks+=Stopwatch.GetTimestamp()-sent;
-        if(n!=37 || Encoding.ASCII.GetString(reply,0,25)!="PAD1:"+nonce.Substring(0,20)) throw new IOException("Invalid frame acknowledgement");
+        if(n==37) reply[37]=0;
+        if((n!=37 && n!=42) || Encoding.ASCII.GetString(reply,0,25)!="PAD1:"+nonce.Substring(0,20)) throw new IOException("Invalid frame acknowledgement");
     }
     void Times(int frames,long capture,long encode) {
         double ms=1000.0/Stopwatch.Frequency/frames;

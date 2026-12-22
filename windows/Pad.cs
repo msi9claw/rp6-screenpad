@@ -43,7 +43,8 @@ partial class Probe {
     void Poll(byte[] reply) {
         string nonce=Guid.NewGuid().ToString("N");
         uint count=Exchange(Encoding.ASCII.GetBytes("POLL:"+nonce),reply);
-        if(count!=37 || Encoding.ASCII.GetString(reply,0,25)!="PAD1:"+nonce.Substring(0,20))
+        if(count==37) reply[37]=0;
+        if((count!=37 && count!=42) || Encoding.ASCII.GetString(reply,0,25)!="PAD1:"+nonce.Substring(0,20))
             throw new IOException("Invalid or stale pad frame");
     }
     // One virtual Xbox 360 pad. Dispose always returns it to neutral before unplugging.

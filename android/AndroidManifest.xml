@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.rp6lab.screenpadprobe"
-    android:versionCode="1"
-    android:versionName="1">
+    package="com.rp6lab.screenpadtouch"
+    android:versionCode="2"
+    android:versionName="0.2.0">
 
     <uses-sdk
         android:minSdkVersion="21"
@@ -14,7 +14,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="RP6 USB 진단"
+        android:label="RP6 Touch"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".Probe"

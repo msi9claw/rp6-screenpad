@@ -12,7 +12,8 @@ partial class Probe {
     sealed class MonitorSession : IDisposable {
         [DllImport("kernel32.dll",SetLastError=true)]
         static extern bool DeviceIoControl(SafeFileHandle h,uint code,byte[] input,int size,[Out] byte[] output,int capacity,out int count,IntPtr overlapped);
-        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
         delegate bool Visitor(IntPtr monitor,IntPtr dc,IntPtr rect,IntPtr data);
         [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc,IntPtr rect,Visitor visitor,IntPtr data);
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr monitor,[In,Out] byte[] info);
@@ -44,7 +45,7 @@ partial class Probe {
             return output;
         }
         public void Open() {
-            SetProcessDPIAware(); original=Screens(out primary);
+            SetProcessDpiAwarenessContext(new IntPtr(-4)); SetThreadDpiAwarenessContext(new IntPtr(-4)); original=Screens(out primary);
             Say("Primary: "+primary+" "+original[primary]);
             Guid g=new Guid("e5bcc234-1e0c-418a-a0d4-ef8b7501414d"); char[] paths=new char[4096];
             if(CM_Get_Device_Interface_ListW(ref g,null,paths,(uint)paths.Length,0)!=0 || paths[0]==0) throw new IOException("No SudoVDA interface");
@@ -54,17 +55,35 @@ partial class Probe {
             Say("SudoVDA protocol "+BitConverter.ToString(version));
             if(version[0]!=0 || version[1]!=2) throw new IOException("Unknown display protocol");
         }
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+        static extern bool EnumDisplaySettings(string device,int index,[In,Out] byte[] mode);
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+        static extern int ChangeDisplaySettingsEx(string device,byte[] mode,IntPtr hwnd,int flags,IntPtr param);
+        void Set720p() {
+            // DEVMODEW, dmSize, dmFields, dmPelsWidth and dmPelsHeight.
+            byte[] mode=new byte[220]; mode[68]=220;
+            if(!EnumDisplaySettings(display,-1,mode)) throw new IOException("Cannot query "+display);
+            BitConverter.GetBytes(0x180000).CopyTo(mode,72);
+            BitConverter.GetBytes(1280).CopyTo(mode,172);
+            BitConverter.GetBytes(720).CopyTo(mode,176);
+            int rc=ChangeDisplaySettingsEx(display,mode,IntPtr.Zero,0,IntPtr.Zero);
+            if(rc!=0) throw new IOException("720p mode failed: "+rc);
+        }
         public void Add() {
             byte[] request=new byte[56];
             BitConverter.GetBytes(1280).CopyTo(request,0); BitConverter.GetBytes(720).CopyTo(request,4);
             BitConverter.GetBytes(60000).CopyTo(request,8); monitorId.ToByteArray().CopyTo(request,12);
             Encoding.ASCII.GetBytes("RP6 Screen").CopyTo(request,28); Encoding.ASCII.GetBytes("RP6USB01").CopyTo(request,42);
             Control(0x800,request,12);
-            for(int i=0;i<50;i++) {
+            bool resized=false; for(int i=0;i<50;i++) {
                 Thread.Sleep(100); string main; var screens=Screens(out main);
-                if(primary!=main) throw new IOException("Primary changed");
+                if(primary!=main) { if(i%10==0) Say("Main now "+main+" "+string.Join(" ",screens)); continue; }
                 if(screens.Count!=original.Count+1) continue;
                 foreach(string key in screens.Keys) if(!original.ContainsKey(key)) display=key;
+                if(display!=null && screens.ContainsKey(display) && screens[display].Size!=new Size(1280,720)) {
+                    if(i%10==0) Say(string.Join(" ",screens)); if(!resized) { Set720p(); resized=true; }
+                    continue;
+                }
                 if(display!=null) { Say("Extended: "+display+" "+Bounds()); return; }
             }
             throw new IOException("No independent extended screen");

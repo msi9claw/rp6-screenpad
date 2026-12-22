@@ -18,7 +18,7 @@ partial class Probe {
         throw new FileNotFoundException("FFmpeg with gfxcapture and Intel QSV is required");
     }
     // Hardware H.264 encoders in preference order: name, FFmpeg arguments.
-    // Only QSV has run on real hardware so far; AMF and NVENC arguments are unverified.
+    // QSV and AMF tested on hardware. NVENC remains unverified.
     static readonly string[,] Encoders={
         {"QSV","-c:v h264_qsv -preset veryfast -async_depth 1 -bf 0 -g 30 -b:v 10M -maxrate 14M -bufsize 1M -bsf:v h264_metadata=aud=insert"},
         {"AMF","-c:v h264_amf -usage ultralowlatency -quality speed -bf 0 -g 30 -b:v 10M -maxrate 14M -bufsize 1M -bsf:v dump_extra=freq=keyframe,h264_metadata=aud=insert"},
@@ -58,9 +58,57 @@ partial class Probe {
     [DllImport("kernel32.dll",SetLastError=true)] static extern bool SetProcessInformation(IntPtr process,int kind,ref Throttle info,int size);
     // Video and pad share one USB exchange loop: every video ACK and every idle
     // poll carries the current pad state, so input never waits behind video.
+    sealed class Touch : IDisposable {
+        [StructLayout(LayoutKind.Sequential)]
+        struct Contact {
+            public uint type,id,frame,flags;
+            public IntPtr device,window;
+            public System.Drawing.Point pixel,himetric,raw,rawMetric;
+            public uint time,history,input,keys;
+            public ulong counter;
+            public uint change,touchFlags,mask;
+            public System.Drawing.Rectangle area,rawArea;
+            public uint orientation,pressure;
+        }
+        [DllImport("user32.dll",SetLastError=true)]
+        static extern IntPtr CreateSyntheticPointerDevice(uint type,uint count,uint feedback);
+        [StructLayout(LayoutKind.Sequential)]
+        struct Synthetic { public uint type; public Contact info; }
+        [DllImport("user32.dll",SetLastError=true)]
+        static extern bool InjectSyntheticPointerInput(IntPtr device,ref Synthetic contact,uint count);
+        static IntPtr source;
+        static bool ready;
+        bool down,reported;
+        System.Drawing.Point last;
+        bool Send(uint flags,System.Drawing.Point point) {
+            if(!ready) { source=CreateSyntheticPointerDevice(2,1,1); ready=source!=IntPtr.Zero; }
+            var c=new Contact{type=2,id=1,flags=flags,pixel=point,mask=7,area=new System.Drawing.Rectangle(point.X-2,point.Y-2,point.X+2,point.Y+2),orientation=90,pressure=512};
+            var item=new Synthetic{type=2,info=c};
+            if(ready && InjectSyntheticPointerInput(source,ref item,1)) return true;
+            if(!reported) Say("Touch error "+Marshal.GetLastWin32Error()+" ready="+ready+" size="+Marshal.SizeOf(c)+" point="+point);
+            reported=true; return false;
+        }
+        public void Update(byte[] b,MonitorSession monitor) {
+            if(b[37]!=1) { if(down) Dispose(); return; }
+            int x=BitConverter.ToUInt16(b,38), y=BitConverter.ToUInt16(b,40);
+            if(x>=1280 || y>=720) return;
+            var bounds=monitor.Bounds();
+            var point=new System.Drawing.Point(bounds.Left+x,bounds.Top+y);
+            if(Send(down?0x20006u:0x10006u,point)) {
+                if(!down) Say("RP6 touch down");
+                down=true; last=point;
+            }
+        }
+        public void Dispose() {
+            for(int i=0;down && i<3;i++) {
+                if(Send(0x40000,last)) { down=false; Say("RP6 touch up"); }
+                else System.Threading.Thread.Sleep(2);
+            }
+        }
+    }
     void Avc(MonitorSession monitor,int seconds,byte[] ack,bool benchmark) {
         IntPtr target=monitor.CaptureHandle;
-        using(var pad=benchmark?null:new PadSession())
+        using(var touch=new Touch()) using(var pad=benchmark?null:new PadSession())
         using(var encoder=Process.Start(CaptureInfo(target)))
         using(var packet=new MemoryStream(256*1024)) {
             timeBeginPeriod(1);
@@ -88,7 +136,7 @@ partial class Probe {
                     }
                     if(pending==null) pending=encoder.StandardError.ReadLineAsync();
                     if(!pending.Wait(4)) {
-                        if(pad!=null) { Poll(ack); pad.Submit(ack); updates++; if(pad.Read(state)) seen|=BitConverter.ToUInt16(state,4); }
+                        if(pad!=null) { Poll(ack); pad.Submit(ack); touch.Update(ack,monitor); updates++; if(pad.Read(state)) seen|=BitConverter.ToUInt16(state,4); }
                         if(total==0 && now>8000) throw new IOException("No capture frames");
                         continue;
                     }
@@ -103,7 +151,7 @@ partial class Probe {
                         offset+=read;
                     }
                     if(data[0]!=0 || data[1]!=0 || data[2]!=0 || data[3]!=1 || (data[4]&31)!=9) throw new IOException("Invalid AVC boundary");
-                    if(pad!=null) { SendImage("AVC1",packet,ack); pad.Submit(ack); updates++; if(pad.Read(state)) seen|=BitConverter.ToUInt16(state,4); }
+                    if(pad!=null) { SendImage("AVC1",packet,ack); pad.Submit(ack); touch.Update(ack,monitor); updates++; if(pad.Read(state)) seen|=BitConverter.ToUInt16(state,4); }
                     frames++; total++; bytes+=count;
                 }
                 if(total==0 && !stop) throw new IOException("No frames");
