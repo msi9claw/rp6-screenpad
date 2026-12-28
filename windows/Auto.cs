@@ -32,9 +32,11 @@ partial class Probe {
             while(!stop) {
                 try {
                     if(!EnterAccessory()) { Note("Waiting for RP6"); Pause(1000); continue; }
+                    if(stop) break;
                     using(var monitor=new MonitorSession()) using(var link=new Probe()) {
                         link.Open(Accessory()); link.Configure(1500);
                         link.Poll(ack);
+                        if(stop) break;
                         lastNote=null;
                         monitor.Open(); monitor.Add();
                         link.Avc(monitor,0,ack,false);

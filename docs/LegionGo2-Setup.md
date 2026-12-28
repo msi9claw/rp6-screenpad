@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 ## 4. RP6 USB 연결 (PC당 1회)
 
-1. `.\RP6Pad.exe --screen auto` 실행(창을 그대로 둔다).
+1. `RP6ScreenPad.exe` 실행 후 **시작** 클릭(창을 그대로 둔다).
 2. 잠금 해제한 RP6를 꽂는다. 송신기가 RP6를 액세서리 모드로 전환한다. 앱 선택 창에서 RP6 Touch를 선택한다. RP6에 액세서리 허용 창이 뜨면 "항상"을 체크하고 허용한다.
 3. 다른 터미널에서 `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Bind` 실행, 관리자 승인.
    - "Composite driver replaced"가 나오면 케이블을 뽑았다 꽂고 `-Bind`를 한 번 더 실행한다(다른 제조사 드라이버가 먼저 잡은 경우).
@@ -60,14 +60,18 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 개발 PC에서는 이 단계를 수동 명령으로 수행했고, `-Bind`로 묶은 자동 경로는 "이미 완료됨" 분기만 실행해 봤다. 미검증.
 
-## 5. 자동 시작
+## 5. 시작/중지와 로그인 시 앱 열기
+
+`RP6ScreenPad.exe` 또는 `Start-RP6.cmd`로 Windows 앱을 연다. 앱은 대기 상태로 열리고 **시작**을 눌러야 USB 전환과 화면 전송이 시작된다. **중지** 또는 창 닫기로 송신기를 종료하고 확장 화면과 패드를 정리한다. 중지 뒤 파일 전송을 하려면 케이블을 다시 연결한다. 시작한 동안에는 케이블을 다시 꽂으면 자동 재연결한다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Autostart.ps1          # 등록
 powershell -ExecutionPolicy Bypass -File .\Autostart.ps1 -Remove  # 해제
 ```
 
-로그인할 때 송신기가 창 없이 실행되어 RP6를 기다린다. 재부팅 후 동작은 미검증. 수동 종료는 `.\RP6Pad.exe --screen stop`.
+로그인할 때 앱 창만 열리고 **시작**을 누르기 전에는 USB를 건드리지 않는다. 이전 자동 시작 등록이 있다면 `Stop-RP6.cmd`로 기존 송신기를 중지하고 새 파일로 업데이트한 후 위 등록 명령을 다시 실행하여 바로가기를 교체한다. 해제 명령만으로 이미 실행 중인 송신기가 중지되지는 않는다. 재부팅 후 동작은 미검증. 수동 종료는 `Stop-RP6.cmd` 또는 `.\RP6Pad.exe --screen stop`.
+
+진단용 `.\RP6Pad.exe --screen auto`는 여전히 즉시 송신기를 시작하므로 일반 실행에는 앱을 사용한다.
 
 ## 6. 미니맵 돋보기 (선택)
 
@@ -81,7 +85,7 @@ powershell -ExecutionPolicy Bypass -File .\Autostart.ps1 -Remove  # 해제
 
 ## 7. 알아 둘 동작
 
-- RP6를 꽂을 때마다 이 PC의 `adb` 프로세스를 종료한다(수용한 제약).
+- **시작**한 상태에서 RP6를 연결할 때 이 PC의 `adb` 프로세스를 종료한다(수용한 제약). 대기/중지 상태에서는 종료하지 않는다.
 - 가상 모니터는 1280×720 60Hz 확장 화면으로 추가된다. 위치·배율은 Windows 디스플레이 설정에서 바꾼다. 복제로 바꾸거나 주 모니터를 옮기면 송신기가 세션을 끝내고 다시 시도한다.
 - 케이블을 뽑으면 패드를 중립으로 돌리고 가상 모니터를 제거한다. 다시 꽂으면 4~5초 안에 복구된다(개발 PC 실측).
 - Chrome 기반 게임패드 테스터는 창을 가려진 것으로 오판해 패드를 못 볼 수 있다. 게임과는 무관하다. 상세는 PRD 9절.

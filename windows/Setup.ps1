@@ -124,6 +124,11 @@ if ($a) {
 } else { Row 'RP6 accessory interface (WinUSB)' $false 'RP6 not connected' }
 
 $link=Join-Path ([Environment]::GetFolderPath('Startup')) 'RP6 ScreenPad.lnk'
-$rows.Add([pscustomobject]@{ Item='Start at logon'; State=$(if (Test-Path $link) {'ON'} else {'OFF'}); Detail='Autostart.ps1 / Autostart.ps1 -Remove' })
-$rows.Add([pscustomobject]@{ Item='Sender process'; State=$(if (Get-Process RP6Pad -ErrorAction SilentlyContinue) {'RUNNING'} else {'STOPPED'}); Detail='RP6Pad.exe --screen auto / --screen stop' })
+$startupState='OFF'
+if (Test-Path $link) {
+    $startupShortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
+    $startupState=if ([IO.Path]::GetFileName($startupShortcut.TargetPath) -eq 'RP6ScreenPad.exe' -and !$startupShortcut.Arguments) {'APP WINDOW'} else {'LEGACY AUTO-CONNECT'}
+}
+$rows.Add([pscustomobject]@{ Item='Start at logon'; State=$startupState; Detail='Run Autostart.ps1 to install/update the idle app shortcut; -Remove to disable' })
+$rows.Add([pscustomobject]@{ Item='Sender process'; State=$(if (Get-Process RP6Pad -ErrorAction SilentlyContinue) {'RUNNING'} else {'STOPPED'}); Detail='RP6ScreenPad.exe: Start / Stop; Stop-RP6.cmd' })
 $rows | Format-Table -AutoSize -Wrap

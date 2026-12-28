@@ -130,6 +130,20 @@ partial class Probe : IDisposable {
     }
     static int Main(string[] args) {
 #if PAD
+        // Own the sender before opening its log or resetting its stop event.
+        if(args.Length==2 && args[0]=="--screen" && args[1]=="auto") {
+            bool created;
+            using(var instance=new System.Threading.Mutex(true,@"Local\RP6ScreenPadSender",out created)) {
+                if(!created) { Console.Error.WriteLine("RP6 sender already running"); return 1; }
+                try { return MainCore(args); }
+                finally { instance.ReleaseMutex(); }
+            }
+        }
+#endif
+        return MainCore(args);
+    }
+    static int MainCore(string[] args) {
+#if PAD
         // The running instance owns screen.log, so stop must not open it.
         if(args.Length==2 && args[0]=="--screen" && args[1]=="stop") return StopAuto();
         if(args.Length==1 && args[0]=="--encoder") { try { Encoder(); return 0; } catch(Exception e) { Console.WriteLine(e.Message); return 1; } }
