@@ -5,6 +5,14 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $event='Local\RP6ScreenPadTest-'+[guid]::NewGuid().ToString('N')
 $source=(Get-Content (Join-Path $PSScriptRoot 'Launcher.cs') -Raw).Replace('Local\RP6ScreenPadStop',$event)
 [IO.File]::WriteAllText((Join-Path $out 'Launcher.cs'),$source)
+$integration=(Get-Content (Join-Path $PSScriptRoot 'DesktopIntegration.cs') -Raw).Replace('Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "RP6 ScreenPad.lnk")','Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-startup.lnk")')
+[IO.File]::WriteAllText((Join-Path $out 'DesktopIntegration.cs'),$integration)
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'GuiTask.ps1') -Destination $out -Force
+@'
+param([switch]$Gui,[switch]$Json,[switch]$Install,[switch]$Bind)
+if (Test-Path (Join-Path $PSScriptRoot 'fail-check')) {throw 'Expected test failure'}
+if ($Json) { '[{"Item":"Windows x64","State":"OK","Detail":"test"},{"Item":"RP6 accessory interface (WinUSB)","State":"MISSING","Detail":"not connected"}]' }
+'@ | Set-Content -LiteralPath (Join-Path $out 'Setup.ps1') -Encoding utf8
 $fake=@'
 using System;
 using System.Threading;
@@ -22,6 +30,7 @@ class FakeSender {
 $test=@'
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
@@ -42,6 +51,29 @@ class Test {
         using(var form=(Form)Activator.CreateInstance(type,true)) {
             Require(Field(form,"sender")==null,"opening app does not launch sender");
             Require(((Button)Field(form,"start")).Enabled && !((Button)Field(form,"stop")).Enabled,"idle buttons");
+            type.GetMethod("SetStartup",flags).Invoke(form,new object[]{true});
+            Require(File.Exists("test-startup.lnk") && ((CheckBox)Field(form,"startup")).Checked,"GUI enables isolated startup shortcut");
+            type.GetMethod("SetStartup",flags).Invoke(form,new object[]{false});
+            Require(!File.Exists("test-startup.lnk") && !((CheckBox)Field(form,"startup")).Checked,"GUI disables isolated startup shortcut");
+            type.GetMethod("StartTask",flags).Invoke(form,new object[]{"Check"});
+            Require(Field(form,"task")!=null,"GUI launches check without a console");
+            Call(form,"StartSender");
+            Require(Field(form,"sender")==null,"no sender during setup task");
+            var taskClosing=new FormClosingEventArgs(CloseReason.UserClosing,false);
+            typeof(Form).GetMethod("OnFormClosing",flags).Invoke(form,new object[]{taskClosing});
+            Require(taskClosing.Cancel,"setup cannot be abandoned by closing window");
+            var taskTime=Stopwatch.StartNew();
+            while(Field(form,"task")!=null && taskTime.ElapsedMilliseconds<20000) {Thread.Sleep(100); Call(form,"CheckTask");}
+            Require(Field(form,"task")==null,"check task completes");
+            var results=(ListView)Field(form,"checks");
+            Require(results.Items.Count==2 && results.Items[0].SubItems[1].Text=="정상" && results.Items[1].SubItems[1].Text=="확인 필요","structured check results displayed");
+            File.WriteAllText("fail-check","");
+            try {
+                type.GetMethod("StartTask",flags).Invoke(form,new object[]{"Check"});
+                taskTime.Restart();
+                while(Field(form,"task")!=null && taskTime.ElapsedMilliseconds<20000) {Thread.Sleep(100); Call(form,"CheckTask");}
+                Require(Field(form,"task")==null && ((Label)Field(form,"activity")).Text.StartsWith("작업 실패"),"task errors displayed in GUI");
+            } finally {File.Delete("fail-check");}
             Call(form,"StartSender");
             var process=(Process)Field(form,"sender");
             Require(process!=null,"Start launches sender");
@@ -66,7 +98,7 @@ class Test {
 '@
 [IO.File]::WriteAllText((Join-Path $out 'Test.cs'),$test.Replace('EVENT',$event))
 $csc=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:winexe /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$out\RP6ScreenPad.exe" "$out\Launcher.cs"
+& $csc /nologo /target:winexe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/out:$out\RP6ScreenPad.exe" "$out\Launcher.cs" "$out\DesktopIntegration.cs"
 if ($LASTEXITCODE) {throw 'Launcher compilation failed'}
 & $csc /nologo "/out:$out\RP6Pad.exe" "$out\FakeSender.cs"
 if ($LASTEXITCODE) {throw 'Fake sender compilation failed'}

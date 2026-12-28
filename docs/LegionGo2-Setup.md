@@ -12,20 +12,17 @@
 
 GitHub 저장소의 Releases에서 내려받는다. 저장소가 비공개이면 소유 계정으로 로그인한 브라우저에서만 보인다.
 
-- `RP6ScreenPad-windows.zip`: 리전고2용.
+- `RP6ScreenPad-Setup.exe`: 리전고2용 설치 / 업데이트 프로그램(권장).
+- `RP6ScreenPad-windows.zip`: 설치 프로그램 없이 폴더에 풀어 쓰는 경우.
 - `RP6Touch.apk`: RP6용. RP6 브라우저에서 받아 설치하거나(출처를 알 수 없는 앱 설치 허용 필요), zip 안의 같은 파일을 `adb install`로 넣는다.
 
-zip을 쓰기 가능한 폴더(예: `C:\RP6ScreenPad`)에 푼다. 파일 속성의 "차단 해제"를 먼저 체크하면 실행 경고가 줄어든다. 이후 명령은 그 폴더에서 실행한다. 스크립트는 실행 정책 때문에 아래 형식으로 실행한다.
+`RP6ScreenPad-Setup.exe`를 실행하고 설치 위치와 바로가기 옵션을 선택한 뒤 **설치 / 업데이트 → 앱 열기**를 누른다. 업데이트할 때는 기존 설치 폴더를 선택한다. 기존 자동 시작 바로가기 또는 이 설치 프로그램이 기록한 폴더가 있으면 기본 위치로 제안한다. 기존 FFmpeg·로그·미니맵 설정은 보존한다.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Setup.ps1
-```
+일반 설치와 사용에는 터미널이나 명령어 입력이 필요 없다. ZIP을 사용한다면 쓰기 가능한 폴더에 풀고 `RP6ScreenPad.exe`를 연다.
 
 ## 2. 드라이버·도구 설치 (PC당 1회)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Install
-```
+앱의 **연결 준비 → 필수 구성 요소 설치**를 누른다.
 
 빠진 것만 각 게시자의 GitHub 릴리스에서 받아 SHA-256을 확인한 뒤 설치한다. ViGEmBus와 Apollo는 각자의 설치 화면(라이선스 동의, 관리자 승인)이 그대로 뜨므로 따라가면 된다. 이미 있는 것은 건너뛴다. 개발 PC에서는 다운로드·해시 확인과 FFmpeg 배치, "이미 설치됨" 분기만 실행해 봤고 두 설치 파일을 실제로 실행하는 부분은 미검증.
 
@@ -43,18 +40,16 @@ Secure Boot나 드라이버 서명 검사는 끄지 않는다.
 
 ## 3. 점검
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Setup.ps1
-```
+앱의 **연결 준비 → 연결 점검**을 누른다.
 
-각 항목이 `OK`인지 표로 보여 준다(읽기 전용). `Hardware H.264 encoder`는 QSV → AMF → NVENC 순으로 실제 인코딩을 시험해 첫 번째로 성공한 것을 쓴다. 리전고2에서 AMF 동작을 확인했다. 여기서 `MISSING`이면 GPU 드라이버를 최신으로 올린 뒤 다시 점검한다.
+각 항목을 **정상 / 확인 필요**로 보여 준다(USB 모드나 드라이버 설정은 변경하지 않는다). 하드웨어 인코더는 QSV → AMF → NVENC 순으로 실제 인코딩을 시험해 첫 번째로 성공한 것을 쓴다. 리전고2에서 AMF 동작을 확인했다. 인코더가 확인 필요이면 GPU 드라이버를 최신으로 올린 뒤 다시 점검한다. 원본 결과와 오류는 **활동 기록**에서 확인한다.
 
 ## 4. RP6 USB 연결 (PC당 1회)
 
 1. `RP6ScreenPad.exe` 실행 후 **시작** 클릭(창을 그대로 둔다).
 2. 잠금 해제한 RP6를 꽂는다. 송신기가 RP6를 액세서리 모드로 전환한다. 앱 선택 창에서 RP6 Touch를 선택한다. RP6에 액세서리 허용 창이 뜨면 "항상"을 체크하고 허용한다.
-3. 다른 터미널에서 `powershell -ExecutionPolicy Bypass -File .\Setup.ps1 -Bind` 실행, 관리자 승인.
-   - "Composite driver replaced"가 나오면 케이블을 뽑았다 꽂고 `-Bind`를 한 번 더 실행한다(다른 제조사 드라이버가 먼저 잡은 경우).
+3. 앱에서 **USB 연결 설정**을 누르고 관리자 권한 요청을 허용한다.
+   - 활동 기록에 "Composite driver replaced"가 나오면 케이블을 뽑았다 꽂고 **USB 연결 설정**을 한 번 더 누른다(다른 제조사 드라이버가 먼저 잡은 경우).
    - "Accessory interface bound to WinUSB"가 나오면 끝이다.
 4. 몇 초 안에 RP6에 확장 화면이 뜨고 Windows에 Xbox 360 컨트롤러가 생긴다.
 
@@ -64,12 +59,9 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 `RP6ScreenPad.exe` 또는 `Start-RP6.cmd`로 Windows 앱을 연다. 앱은 대기 상태로 열리고 **시작**을 눌러야 USB 전환과 화면 전송이 시작된다. **중지** 또는 창 닫기로 송신기를 종료하고 확장 화면과 패드를 정리한다. 중지 뒤 파일 전송을 하려면 케이블을 다시 연결한다. 시작한 동안에는 케이블을 다시 꽂으면 자동 재연결한다.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Autostart.ps1          # 등록
-powershell -ExecutionPolicy Bypass -File .\Autostart.ps1 -Remove  # 해제
-```
+앱의 **Windows 로그인 시 앱 열기** 체크박스로 등록/해제한다. 이전 자동 연결 설정이 감지되면 **기존 백그라운드 연결 중지**, **이전 자동 시작 설정 교체** 버튼을 누른다. 설치 프로그램에서도 로그인 시 앱 열기 옵션을 선택할 수 있다.
 
-로그인할 때 앱 창만 열리고 **시작**을 누르기 전에는 USB를 건드리지 않는다. 이전 자동 시작 등록이 있다면 `Stop-RP6.cmd`로 기존 송신기를 중지하고 새 파일로 업데이트한 후 위 등록 명령을 다시 실행하여 바로가기를 교체한다. 해제 명령만으로 이미 실행 중인 송신기가 중지되지는 않는다. 재부팅 후 동작은 미검증. 수동 종료는 `Stop-RP6.cmd` 또는 `.\RP6Pad.exe --screen stop`.
+로그인할 때 앱 창만 열리고 **시작**을 누르기 전에는 USB를 건드리지 않는다. 자동 시작 해제만으로 이미 실행 중인 송신기가 중지되지는 않는다. 재부팅 후 동작은 미검증.
 
 진단용 `.\RP6Pad.exe --screen auto`는 여전히 즉시 송신기를 시작하므로 일반 실행에는 앱을 사용한다.
 

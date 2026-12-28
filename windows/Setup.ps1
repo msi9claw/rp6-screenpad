@@ -1,4 +1,4 @@
-param([switch]$Bind,[switch]$Install)
+param([switch]$Bind,[switch]$Install,[switch]$Gui,[switch]$Json)
 # RP6 ScreenPad setup check for a Windows 11 PC. Without switches it only reports.
 # -Install downloads whatever is missing of ViGEmBus, Apollo (SudoVDA) and FFmpeg from their publishers,
 #   checks the pinned SHA-256 and runs the installers (each shows its own setup and license screens).
@@ -49,7 +49,8 @@ function RunInstaller($name) {
     "Running the $name installer. Follow its screens."
     $p=Start-Process $file -Wait -PassThru
     Remove-Item $file
-    if ($p.ExitCode) { "$name installer exited with code $($p.ExitCode)" }
+    if ($p.ExitCode -eq 3010) { "$name installed. Restart Windows to finish." }
+    elseif ($p.ExitCode) { throw "$name installer exited with code $($p.ExitCode)" }
 }
 
 if ($Install) {
@@ -69,12 +70,13 @@ if ($Install) {
 if ($Bind) {
     $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (!$admin) {
+        if ($Gui) { throw 'USB 설정에는 관리자 권한이 필요합니다. 앱에서 다시 실행하고 권한 요청을 허용하세요.' }
         $p=Start-Process "$PSHOME\powershell.exe" -Verb RunAs -Wait -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Bind"
         exit $p.ExitCode
     }
     try {
         $a=Accessory
-        if (!$a) { throw 'RP6 is not in accessory mode. Start "RP6Pad.exe --screen auto", plug the RP6 in with USB debugging on, then run -Bind again.' }
+        if (!$a) { throw 'RP6가 액세서리 모드가 아닙니다. 앱에서 시작을 누르고 USB 디버깅을 켠 RP6를 연결한 뒤 USB 설정을 다시 실행하세요.' }
         if ($a.ParentInf -ne 'usb.inf') {
             & $select -Serial $a.Serial
             'Composite driver replaced. Unplug the RP6, plug it back in, then run -Bind again.'
@@ -87,7 +89,8 @@ if ($Bind) {
             & $select -Serial $a.Serial -Accessory
             'Accessory interface GUID registered.'
         } else { 'Nothing to do: accessory interface is already bound.' }
-    } catch { "FAILED: $($_.Exception.Message)"; Read-Host 'Enter to close'; exit 1 }
+    } catch { if ($Gui) { throw }; "FAILED: $($_.Exception.Message)"; Read-Host 'Enter to close'; exit 1 }
+    if ($Gui) { return }
     Read-Host 'Enter to close'
     exit 0
 }
@@ -131,4 +134,5 @@ if (Test-Path $link) {
 }
 $rows.Add([pscustomobject]@{ Item='Start at logon'; State=$startupState; Detail='Run Autostart.ps1 to install/update the idle app shortcut; -Remove to disable' })
 $rows.Add([pscustomobject]@{ Item='Sender process'; State=$(if (Get-Process RP6Pad -ErrorAction SilentlyContinue) {'RUNNING'} else {'STOPPED'}); Detail='RP6ScreenPad.exe: Start / Stop; Stop-RP6.cmd' })
-$rows | Format-Table -AutoSize -Wrap
+if ($Json) { ConvertTo-Json -InputObject @($rows.ToArray()) -Depth 3 }
+else { $rows | Format-Table -AutoSize -Wrap }

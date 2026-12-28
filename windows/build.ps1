@@ -15,7 +15,7 @@ $z=[IO.Compression.ZipFile]::OpenRead($file)
 $dll=Join-Path $dist 'Nefarius.ViGEm.Client.dll'
 try { [IO.Compression.ZipFileExtensions]::ExtractToFile($z.GetEntry('lib/netstandard2.0/Nefarius.ViGEm.Client.dll'),$dll,$true) } finally { $z.Dispose() }
 $fx="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
-& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$dist\RP6ScreenPad.exe" "$PSScriptRoot\Launcher.cs"
+& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/out:$dist\RP6ScreenPad.exe" "$PSScriptRoot\Launcher.cs" "$PSScriptRoot\DesktopIntegration.cs"
 if ($LASTEXITCODE) {throw 'RP6ScreenPad build failed'}
 & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$dist\RP6Minimap.exe" "$PSScriptRoot\Minimap.cs"
 if ($LASTEXITCODE) {throw 'RP6Minimap build failed'}
